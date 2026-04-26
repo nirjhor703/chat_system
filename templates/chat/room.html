@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Room {{ room_code }}</title>
+    <title>GhostRoom - Room {{ room_code }}</title>
 
     <style>
         * {
@@ -33,7 +33,7 @@
         }
 
         .chat-shell {
-            width: min(100%, 900px);
+            width: min(100%, 940px);
             height: calc(100dvh - 48px);
             border-radius: 28px;
             overflow: hidden;
@@ -57,12 +57,34 @@
             gap: 16px;
         }
 
+        .brand-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+            color: #02140a;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            flex-shrink: 0;
+            box-shadow: 0 12px 30px rgba(34, 197, 94, 0.28);
+        }
+
         .room-info {
             min-width: 0;
         }
 
         .room-info h2 {
-            margin: 0 0 6px;
+            margin: 0 0 5px;
             font-size: clamp(18px, 4.5vw, 22px);
             line-height: 1.2;
             word-break: break-word;
@@ -90,7 +112,7 @@
             color: #86efac;
             font-size: 13px;
             white-space: nowrap;
-            max-width: 220px;
+            max-width: 230px;
             overflow: hidden;
             text-overflow: ellipsis;
         }
@@ -107,9 +129,14 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        .copy-btn:active,
-        .send-btn:active {
-            transform: scale(0.98);
+        .instruction-strip {
+            flex: 0 0 auto;
+            padding: 10px 22px;
+            background: rgba(34, 197, 94, 0.08);
+            border-bottom: 1px solid rgba(134, 239, 172, 0.12);
+            color: rgba(209, 250, 229, 0.85);
+            font-size: 13px;
+            line-height: 1.5;
         }
 
         .messages {
@@ -132,6 +159,7 @@
             word-break: break-word;
             overflow-wrap: anywhere;
             line-height: 1.45;
+            animation: messagePop 0.22s ease both;
         }
 
         .message.me {
@@ -159,14 +187,102 @@
             font-weight: 800;
         }
 
-        .chat-form {
+        .typing-indicator {
             flex: 0 0 auto;
+            display: none;
+            padding: 0 22px 10px;
+            color: rgba(255, 255, 255, 0.62);
+            font-size: 13px;
+            min-height: 24px;
+        }
+
+        .typing-indicator.active {
+            display: block;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 3px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .typing-dots span {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(134, 239, 172, 0.9);
+            animation: typingBounce 1s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .composer-wrap {
+            flex: 0 0 auto;
+            position: relative;
+        }
+
+        .emoji-panel {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: calc(100% + 10px);
+            display: none;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            padding: 12px;
+            border-radius: 18px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .emoji-panel.active {
+            display: grid;
+            animation: panelPop 0.18s ease both;
+        }
+
+        .emoji-item {
+            border: 0;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            min-height: 38px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .emoji-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .chat-form {
             padding: 16px;
             padding-bottom: max(16px, env(safe-area-inset-bottom));
             display: flex;
-            gap: 12px;
+            gap: 10px;
             background: rgba(255, 255, 255, 0.05);
             border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .emoji-btn {
+            flex: 0 0 auto;
+            border: 0;
+            border-radius: 16px;
+            width: 52px;
+            min-height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .chat-input {
@@ -196,6 +312,45 @@
             font-weight: 900;
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        .copy-btn:active,
+        .send-btn:active,
+        .emoji-btn:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes messagePop {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% {
+                transform: translateY(0);
+                opacity: 0.45;
+            }
+            40% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        @keyframes panelPop {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         @media (max-width: 760px) {
@@ -236,6 +391,11 @@
                 min-width: 105px;
             }
 
+            .instruction-strip {
+                padding: 10px 16px;
+                font-size: 12.5px;
+            }
+
             .messages {
                 padding: 16px;
                 gap: 12px;
@@ -254,10 +414,24 @@
                 font-size: 12.5px;
             }
 
+            .typing-indicator {
+                padding: 0 16px 9px;
+            }
+
             .chat-form {
                 padding: 12px;
                 padding-bottom: max(12px, env(safe-area-inset-bottom));
-                gap: 10px;
+                gap: 8px;
+            }
+
+            .emoji-panel {
+                left: 12px;
+                right: 12px;
+                grid-template-columns: repeat(8, 1fr);
+            }
+
+            .emoji-btn {
+                width: 48px;
             }
 
             .send-btn {
@@ -274,14 +448,17 @@
                 width: 100%;
                 height: 100dvh;
                 border-radius: 0;
-                border-left: 0;
-                border-right: 0;
-                border-top: 0;
-                border-bottom: 0;
+                border: 0;
             }
 
             .chat-header {
                 padding: 14px;
+            }
+
+            .brand-logo {
+                width: 38px;
+                height: 38px;
+                border-radius: 13px;
             }
 
             .actions {
@@ -321,21 +498,34 @@
                 padding: 13px 14px;
             }
 
+            .emoji-btn,
             .send-btn {
                 min-height: 48px;
                 border-radius: 14px;
-                padding: 0 16px;
+            }
+
+            .send-btn {
+                padding: 0 15px;
+            }
+
+            .emoji-panel {
+                grid-template-columns: repeat(6, 1fr);
+                gap: 7px;
             }
         }
 
         @media (max-width: 360px) {
             .chat-form {
-                gap: 8px;
+                gap: 7px;
             }
 
             .send-btn {
-                padding: 0 13px;
+                padding: 0 12px;
                 font-size: 13px;
+            }
+
+            .emoji-btn {
+                width: 44px;
             }
 
             .chat-input {
@@ -351,9 +541,13 @@
 <body>
     <main class="chat-shell">
         <header class="chat-header">
-            <div class="room-info">
-                <h2>Room {{ room_code }}</h2>
-                <p>Share this link with anyone you want to chat with.</p>
+            <div class="brand-area">
+                <div class="brand-logo">G</div>
+
+                <div class="room-info">
+                    <h2>GhostRoom • {{ room_code }}</h2>
+                    <p>Temporary anonymous room. Share the link to invite others.</p>
+                </div>
             </div>
 
             <div class="actions">
@@ -364,16 +558,34 @@
             </div>
         </header>
 
+        <div class="instruction-strip">
+            Anyone with this link can join. If everyone leaves, the room becomes inactive and previous messages may be removed.
+        </div>
+
         <section class="messages" id="messages">
             <div class="message system">
-                Connecting to room {{ room_code }}...
+                Connecting to GhostRoom {{ room_code }}...
             </div>
         </section>
 
-        <form class="chat-form" id="chatForm">
-            <input class="chat-input" id="messageInput" type="text" placeholder="Type your message..." autocomplete="off">
-            <button class="send-btn" type="submit">Send</button>
-        </form>
+        <div class="typing-indicator" id="typingIndicator">
+            <span id="typingText">Someone is typing</span>
+            <span class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+        </div>
+
+        <div class="composer-wrap">
+            <div class="emoji-panel" id="emojiPanel"></div>
+
+            <form class="chat-form" id="chatForm">
+                <button class="emoji-btn" type="button" id="emojiButton">😊</button>
+                <input class="chat-input" id="messageInput" type="text" placeholder="Type your message..." autocomplete="off">
+                <button class="send-btn" type="submit">Send</button>
+            </form>
+        </div>
     </main>
 
     {{ room_code|json_script:"room-code" }}
@@ -384,11 +596,24 @@
         const chatForm = document.getElementById("chatForm");
         const messageInput = document.getElementById("messageInput");
         const usernameEl = document.getElementById("username");
+        const typingIndicator = document.getElementById("typingIndicator");
+        const typingText = document.getElementById("typingText");
+        const emojiButton = document.getElementById("emojiButton");
+        const emojiPanel = document.getElementById("emojiPanel");
+
+        const emojis = [
+            "😀", "😂", "🤣", "😊", "😍", "😘", "😎", "🤔", "😅", "🥲",
+            "😡", "😭", "🔥", "❤️", "💚", "👍", "👎", "🙏", "👏", "🎉",
+            "💯", "✨", "🚀", "👀", "😴", "😇", "🤝", "💬", "✅", "❌"
+        ];
 
         const protocol = window.location.protocol === "https:" ? "wss" : "ws";
         const chatSocket = new WebSocket(
             `${protocol}://${window.location.host}/ws/chat/${roomCode}/`
         );
+
+        let typingTimeout = null;
+        let stopTypingTimeout = null;
 
         function scrollToBottom() {
             messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -419,6 +644,45 @@
             scrollToBottom();
         }
 
+        function sendTypingStatus(isTyping) {
+            if (chatSocket.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            chatSocket.send(JSON.stringify({
+                type: "typing",
+                is_typing: isTyping
+            }));
+        }
+
+        function showTyping(username) {
+            typingText.textContent = `${username} is typing`;
+            typingIndicator.classList.add("active");
+
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(function () {
+                typingIndicator.classList.remove("active");
+            }, 1600);
+        }
+
+        function renderEmojiPanel() {
+            emojis.forEach(function (emoji) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "emoji-item";
+                button.textContent = emoji;
+
+                button.addEventListener("click", function () {
+                    messageInput.value += emoji;
+                    messageInput.focus();
+                    emojiPanel.classList.remove("active");
+                    sendTypingStatus(true);
+                });
+
+                emojiPanel.appendChild(button);
+            });
+        }
+
         chatSocket.onopen = function () {
             addSystemMessage("Connected. You can start chatting now.");
         };
@@ -430,22 +694,48 @@
                 usernameEl.textContent = data.username;
             }
 
+            if (data.type === "chat_history") {
+                addSystemMessage("Previous messages loaded.");
+
+                data.messages.forEach(function (item) {
+                    addChatMessage(item.username, item.message, false);
+                });
+            }
+
             if (data.type === "chat_message") {
+                typingIndicator.classList.remove("active");
                 addChatMessage(data.username, data.message, data.is_me);
             }
 
             if (data.type === "system_message") {
                 addSystemMessage(data.message);
             }
+
+            if (data.type === "typing_status") {
+                if (data.is_typing) {
+                    showTyping(data.username);
+                } else {
+                    typingIndicator.classList.remove("active");
+                }
+            }
         };
 
         chatSocket.onclose = function () {
-            addSystemMessage("Disconnected from room.");
+            addSystemMessage("Disconnected from GhostRoom.");
         };
 
         chatSocket.onerror = function () {
             addSystemMessage("Connection error. Please refresh the page.");
         };
+
+        messageInput.addEventListener("input", function () {
+            sendTypingStatus(true);
+
+            clearTimeout(stopTypingTimeout);
+            stopTypingTimeout = setTimeout(function () {
+                sendTypingStatus(false);
+            }, 900);
+        });
 
         chatForm.addEventListener("submit", function (event) {
             event.preventDefault();
@@ -461,18 +751,33 @@
                 return;
             }
 
+            sendTypingStatus(false);
+
             chatSocket.send(JSON.stringify({
-                "message": message
+                message: message
             }));
 
             messageInput.value = "";
             messageInput.focus();
+            emojiPanel.classList.remove("active");
+        });
+
+        emojiButton.addEventListener("click", function () {
+            emojiPanel.classList.toggle("active");
+        });
+
+        document.addEventListener("click", function (event) {
+            const clickedInsideEmoji = emojiPanel.contains(event.target) || emojiButton.contains(event.target);
+
+            if (!clickedInsideEmoji) {
+                emojiPanel.classList.remove("active");
+            }
         });
 
         async function copyRoomLink() {
             try {
                 await navigator.clipboard.writeText(window.location.href);
-                alert("Room link copied!");
+                alert("GhostRoom link copied!");
             } catch (error) {
                 const tempInput = document.createElement("input");
                 tempInput.value = window.location.href;
@@ -480,9 +785,11 @@
                 tempInput.select();
                 document.execCommand("copy");
                 tempInput.remove();
-                alert("Room link copied!");
+                alert("GhostRoom link copied!");
             }
         }
+
+        renderEmojiPanel();
     </script>
 </body>
 </html>
