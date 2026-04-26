@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Room {{ room_code }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(34, 197, 94, 0.22), transparent 35%),
+                radial-gradient(circle at bottom right, rgba(20, 184, 166, 0.18), transparent 40%),
+                #020617;
+            color: white;
+            display: flex;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .chat-shell {
+            width: min(100%, 900px);
+            height: calc(100vh - 48px);
+            border-radius: 28px;
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(18px);
+        }
+
+        .chat-header {
+            padding: 18px 22px;
+            background: rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .room-info h2 {
+            margin: 0 0 6px;
+            font-size: 22px;
+        }
+
+        .room-info p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.65);
+            font-size: 14px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .name-pill {
+            border-radius: 999px;
+            padding: 10px 14px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            color: #86efac;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .copy-btn {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px 16px;
+            background: #22c55e;
+            color: #03110a;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 22px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .message {
+            max-width: 72%;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            word-break: break-word;
+        }
+
+        .message.me {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+            color: #02140a;
+        }
+
+        .message.system {
+            align-self: center;
+            max-width: 90%;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.68);
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 999px;
+            padding: 9px 13px;
+        }
+
+        .sender {
+            font-size: 12px;
+            opacity: 0.72;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .chat-form {
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 0;
+            outline: 0;
+            border-radius: 16px;
+            padding: 15px 16px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .chat-input::placeholder {
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .send-btn {
+            border: 0;
+            border-radius: 16px;
+            padding: 0 22px;
+            background: #22c55e;
+            color: #03110a;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 0;
+            }
+
+            .chat-shell {
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .chat-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .actions {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .copy-btn,
+            .name-pill {
+                width: 100%;
+                text-align: center;
+            }
+
+            .message {
+                max-width: 88%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="chat-shell">
+        <header class="chat-header">
+            <div class="room-info">
+                <h2>Room {{ room_code }}</h2>
+                <p>Share this link with anyone you want to chat with.</p>
+            </div>
+
+            <div class="actions">
+                <div class="name-pill">
+                    You: <span id="username">Connecting...</span>
+                </div>
+                <button class="copy-btn" onclick="copyRoomLink()">Copy Link</button>
+            </div>
+        </header>
+
+        <section class="messages" id="messages">
+            <div class="message system">
+                Connecting to room {{ room_code }}...
+            </div>
+        </section>
+
+        <form class="chat-form" id="chatForm">
+            <input class="chat-input" id="messageInput" type="text" placeholder="Type your message..." autocomplete="off">
+            <button class="send-btn" type="submit">Send</button>
+        </form>
+    </main>
+
+    {{ room_code|json_script:"room-code" }}
+
+    <script>
+        const roomCode = JSON.parse(document.getElementById("room-code").textContent);
+        const messagesBox = document.getElementById("messages");
+        const chatForm = document.getElementById("chatForm");
+        const messageInput = document.getElementById("messageInput");
+        const usernameEl = document.getElementById("username");
+
+        const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+        const chatSocket = new WebSocket(
+            `${protocol}://${window.location.host}/ws/chat/${roomCode}/`
+        );
+
+        function scrollToBottom() {
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }
+
+        function addSystemMessage(message) {
+            const div = document.createElement("div");
+            div.className = "message system";
+            div.textContent = message;
+            messagesBox.appendChild(div);
+            scrollToBottom();
+        }
+
+        function addChatMessage(username, message, isMe) {
+            const div = document.createElement("div");
+            div.className = isMe ? "message me" : "message";
+
+            const sender = document.createElement("div");
+            sender.className = "sender";
+            sender.textContent = isMe ? "You" : username;
+
+            const text = document.createElement("div");
+            text.textContent = message;
+
+            div.appendChild(sender);
+            div.appendChild(text);
+            messagesBox.appendChild(div);
+            scrollToBottom();
+        }
+
+        chatSocket.onopen = function () {
+            addSystemMessage("Connected. You can start chatting now.");
+        };
+
+        chatSocket.onmessage = function (event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === "user_info") {
+                usernameEl.textContent = data.username;
+            }
+
+            if (data.type === "chat_message") {
+                addChatMessage(data.username, data.message, data.is_me);
+            }
+
+            if (data.type === "system_message") {
+                addSystemMessage(data.message);
+            }
+        };
+
+        chatSocket.onclose = function () {
+            addSystemMessage("Disconnected from room.");
+        };
+
+        chatSocket.onerror = function () {
+            addSystemMessage("Connection error. Please refresh the page.");
+        };
+
+        chatForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const message = messageInput.value.trim();
+
+            if (!message) {
+                return;
+            }
+
+            chatSocket.send(JSON.stringify({
+                "message": message
+            }));
+
+            messageInput.value = "";
+            messageInput.focus();
+        });
+
+        function copyRoomLink() {
+            navigator.clipboard.writeText(window.location.href);
+            alert("Room link copied!");
+        }
+    </script>
+</body>
+</html>
