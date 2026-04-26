@@ -2,15 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Room {{ room_code }}</title>
+
     <style>
         * {
             box-sizing: border-box;
         }
 
+        html {
+            height: 100%;
+            overflow: hidden;
+        }
+
         body {
             margin: 0;
+            height: 100%;
             min-height: 100vh;
+            min-height: 100dvh;
             font-family: Arial, sans-serif;
             background:
                 radial-gradient(circle at top left, rgba(34, 197, 94, 0.22), transparent 35%),
@@ -20,11 +29,12 @@
             display: flex;
             justify-content: center;
             padding: 24px;
+            overflow: hidden;
         }
 
         .chat-shell {
             width: min(100%, 900px);
-            height: calc(100vh - 48px);
+            height: calc(100dvh - 48px);
             border-radius: 28px;
             overflow: hidden;
             background: rgba(15, 23, 42, 0.9);
@@ -33,9 +43,11 @@
             flex-direction: column;
             box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
             backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
         }
 
         .chat-header {
+            flex: 0 0 auto;
             padding: 18px 22px;
             background: rgba(255, 255, 255, 0.06);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -45,21 +57,29 @@
             gap: 16px;
         }
 
+        .room-info {
+            min-width: 0;
+        }
+
         .room-info h2 {
             margin: 0 0 6px;
-            font-size: 22px;
+            font-size: clamp(18px, 4.5vw, 22px);
+            line-height: 1.2;
+            word-break: break-word;
         }
 
         .room-info p {
             margin: 0;
             color: rgba(255, 255, 255, 0.65);
-            font-size: 14px;
+            font-size: clamp(12px, 3.3vw, 14px);
+            line-height: 1.4;
         }
 
         .actions {
             display: flex;
             gap: 10px;
             align-items: center;
+            flex-shrink: 0;
         }
 
         .name-pill {
@@ -70,25 +90,38 @@
             color: #86efac;
             font-size: 13px;
             white-space: nowrap;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .copy-btn {
             border: 0;
             border-radius: 14px;
-            padding: 12px 16px;
+            min-height: 42px;
+            padding: 0 16px;
             background: #22c55e;
             color: #03110a;
-            font-weight: 700;
+            font-weight: 800;
             cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .copy-btn:active,
+        .send-btn:active {
+            transform: scale(0.98);
         }
 
         .messages {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             padding: 22px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
             gap: 14px;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
 
         .message {
@@ -97,6 +130,8 @@
             border-radius: 18px;
             background: rgba(255, 255, 255, 0.08);
             word-break: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.45;
         }
 
         .message.me {
@@ -109,6 +144,8 @@
             align-self: center;
             max-width: 90%;
             font-size: 13px;
+            line-height: 1.4;
+            text-align: center;
             color: rgba(255, 255, 255, 0.68);
             background: rgba(255, 255, 255, 0.06);
             border-radius: 999px;
@@ -119,11 +156,13 @@
             font-size: 12px;
             opacity: 0.72;
             margin-bottom: 4px;
-            font-weight: 700;
+            font-weight: 800;
         }
 
         .chat-form {
+            flex: 0 0 auto;
             padding: 16px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
             display: flex;
             gap: 12px;
             background: rgba(255, 255, 255, 0.05);
@@ -132,6 +171,7 @@
 
         .chat-input {
             flex: 1;
+            min-width: 0;
             border: 0;
             outline: 0;
             border-radius: 16px;
@@ -146,44 +186,164 @@
         }
 
         .send-btn {
+            flex: 0 0 auto;
             border: 0;
             border-radius: 16px;
+            min-height: 50px;
             padding: 0 22px;
             background: #22c55e;
             color: #03110a;
-            font-weight: 800;
+            font-weight: 900;
             cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 760px) {
+            body {
+                padding: 14px;
+            }
+
+            .chat-shell {
+                height: calc(100dvh - 28px);
+                border-radius: 24px;
+            }
+
+            .chat-header {
+                padding: 16px;
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            .actions {
+                width: 100%;
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 10px;
+            }
+
+            .name-pill {
+                max-width: none;
+                width: 100%;
+                min-height: 42px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+            }
+
+            .copy-btn {
+                min-width: 105px;
+            }
+
+            .messages {
+                padding: 16px;
+                gap: 12px;
+            }
+
+            .message {
+                max-width: 86%;
+                border-radius: 17px;
+                padding: 11px 13px;
+                font-size: 15px;
+            }
+
+            .message.system {
+                max-width: 100%;
+                border-radius: 16px;
+                font-size: 12.5px;
+            }
+
+            .chat-form {
+                padding: 12px;
+                padding-bottom: max(12px, env(safe-area-inset-bottom));
+                gap: 10px;
+            }
+
+            .send-btn {
+                padding: 0 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
             body {
                 padding: 0;
             }
 
             .chat-shell {
-                height: 100vh;
+                width: 100%;
+                height: 100dvh;
                 border-radius: 0;
+                border-left: 0;
+                border-right: 0;
+                border-top: 0;
+                border-bottom: 0;
             }
 
             .chat-header {
-                align-items: flex-start;
-                flex-direction: column;
+                padding: 14px;
             }
 
             .actions {
-                width: 100%;
-                flex-direction: column;
-                align-items: stretch;
+                grid-template-columns: 1fr;
             }
 
             .copy-btn,
             .name-pill {
                 width: 100%;
-                text-align: center;
+            }
+
+            .room-info h2 {
+                font-size: 18px;
+            }
+
+            .room-info p {
+                font-size: 12.5px;
+            }
+
+            .messages {
+                padding: 14px;
             }
 
             .message {
                 max-width: 88%;
+                font-size: 14.5px;
+            }
+
+            .chat-form {
+                padding: 10px;
+                padding-bottom: max(10px, env(safe-area-inset-bottom));
+            }
+
+            .chat-input {
+                min-height: 48px;
+                border-radius: 14px;
+                padding: 13px 14px;
+            }
+
+            .send-btn {
+                min-height: 48px;
+                border-radius: 14px;
+                padding: 0 16px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .chat-form {
+                gap: 8px;
+            }
+
+            .send-btn {
+                padding: 0 13px;
+                font-size: 13px;
+            }
+
+            .chat-input {
+                font-size: 15px;
+            }
+
+            .message {
+                max-width: 92%;
             }
         }
     </style>
@@ -200,7 +360,7 @@
                 <div class="name-pill">
                     You: <span id="username">Connecting...</span>
                 </div>
-                <button class="copy-btn" onclick="copyRoomLink()">Copy Link</button>
+                <button class="copy-btn" type="button" onclick="copyRoomLink()">Copy Link</button>
             </div>
         </header>
 
@@ -296,6 +456,11 @@
                 return;
             }
 
+            if (chatSocket.readyState !== WebSocket.OPEN) {
+                addSystemMessage("Connection is not ready. Please wait or refresh.");
+                return;
+            }
+
             chatSocket.send(JSON.stringify({
                 "message": message
             }));
@@ -304,9 +469,19 @@
             messageInput.focus();
         });
 
-        function copyRoomLink() {
-            navigator.clipboard.writeText(window.location.href);
-            alert("Room link copied!");
+        async function copyRoomLink() {
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                alert("Room link copied!");
+            } catch (error) {
+                const tempInput = document.createElement("input");
+                tempInput.value = window.location.href;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand("copy");
+                tempInput.remove();
+                alert("Room link copied!");
+            }
         }
     </script>
 </body>
